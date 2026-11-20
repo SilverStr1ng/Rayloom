@@ -15,7 +15,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="raytracing.cpp">
+    <ClCompile Include="rest.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
@@ -63,6 +63,12 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="quad.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="onb.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="pdf.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>

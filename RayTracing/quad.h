@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "hittable.h"
+#include "hittable_list.h"
 
 class quad : public hittable {
 public:
@@ -8,20 +9,22 @@ public:
 		:Q{ Q }, u{ u }, v{ v }, mat{ mat } {
 		auto n = cross(u, v);
 		normal = unit_vector(n);
-		D = dot(normal, Q);	
+		D = dot(normal, Q);
 		/**
 		* 对于任意点P，我们寻求两个标量 α 和 β，使得：
 		* P = Q + α * u + β * v
 		* 平面坐标 α 和 β 的范围是 [0, 1]，以确保点 P 位于四边形内，它们由以下方程给出：
 		* α = w · （p × v）
 		* β = w · （u × p）
-		* 
+		*
 		* 其中
 		* p = P - Q
 		* w = n / n·(u × v) = n / n · n
 		*/
 
 		w = n / dot(n, n);
+
+		area = n.length();
 
 
 		set_bounding_box();
@@ -70,7 +73,7 @@ public:
 			return false; // 射线和平面平行，没有交点
 		}
 
-		auto t { (D - dot(normal, r.origin())) / denom };
+		auto t{ (D - dot(normal, r.origin())) / denom };
 		if (!ray_t.contains(t)) {
 			return false; // 交点不在射线的有效范围内
 		}
@@ -105,6 +108,24 @@ public:
 		return true;
 	}
 
+	double pdf_value(const point3& origin, const vec3& direction) const override {
+		hit_record rec{};
+		if (!this->hit(ray(origin, direction), interval(0.001, infinity), rec)) {
+			return 0;
+		}
+
+		auto distance_squared{ rec.t * rec.t * direction.length_squared() };
+		auto cosine{ std::fabs(dot(direction, rec.normal) / direction.length()) };
+
+		return distance_squared / (cosine * area);
+	}
+
+	vec3 random(const point3& origin) const override {
+		auto p{ Q + (random_double() * u) + random_double() * v };
+
+		return p - origin;
+	}
+
 
 private:
 	point3 Q;
@@ -114,5 +135,30 @@ private:
 	aabb bbox;
 	vec3 normal;
 	double D;
+	double area{};
 
 };
+
+inline std::shared_ptr<hittable_list> box(const point3& a, const point3& b, std::shared_ptr<material> mat) {
+	// 返回包含两个相对顶点 a 和 b 的 3D 盒子（六个面）。
+	auto sides{ std::make_shared<hittable_list>() };
+
+	// 使用最小和最大坐标构造两个相对的顶点。
+
+	auto min{ point3(std::fmin(a.x(), b.x()), std::fmin(a.y(), b.y()), std::fmin(a.z(), b.z())) };
+	auto max{ point3(std::fmax(a.x(), b.x()), std::fmax(a.y(), b.y()), std::fmax(a.z(), b.z())) };
+
+	auto dx {vec3(max.x() - min.x(), 0, 0)};
+	auto dy {vec3(0, max.y() - min.y(), 0)};
+	auto dz {vec3(0, 0, max.z() - min.z())};
+
+
+	sides->add(std::make_shared<quad>(point3(min.x(), min.y(), max.z()), dx, dy, mat)); // 前
+	sides->add(std::make_shared<quad>(point3(max.x(), min.y(), max.z()), -dz, dy, mat)); // 右
+	sides->add(std::make_shared<quad>(point3(max.x(), min.y(), min.z()), -dx, dy, mat)); // 后
+	sides->add(std::make_shared<quad>(point3(min.x(), min.y(), min.z()), dz, dy, mat)); // 左
+	sides->add(std::make_shared<quad>(point3(min.x(), max.y(), max.z()), dx, -dz, mat)); // 上
+	sides->add(std::make_shared<quad>(point3(min.x(), min.y(), min.z()), dx, dz, mat)); // 底
+
+	return sides;
+}
