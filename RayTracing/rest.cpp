@@ -1,12 +1,17 @@
 #include "rtweekend.h"
 
+
 #include "camera.h"
 #include "hittable_list.h"
 #include "material.h"
 #include "quad.h"
 #include "sphere.h"
+#include "sampling_lab.h"
+
 
 int main() {
+    run_sampler_comparison();
+    return 0;
     hittable_list world;
 
     auto red = std::make_shared<lambertian>(color(.65, .05, .05));
