@@ -16,6 +16,7 @@ class sphere_pdf : public pdf {
 public:
 	sphere_pdf() {}
 
+	//  概率密度函数的值
 	double value(const vec3& direction) const override {
 		return 1 / (4 * pi);
 	}
@@ -37,8 +38,6 @@ public:
 	vec3 generate() const override {
 		return uvw.transform(random_cosine_direction());
 	}
-
-
 private:
 	onb uvw;
 };
@@ -65,17 +64,19 @@ private:
 
 class mixture_pdf : public pdf {
 public:
-	mixture_pdf(std::shared_ptr<pdf>p0, std::shared_ptr<pdf>p1) {
+	mixture_pdf(std::shared_ptr<pdf>p0, std::shared_ptr<pdf>p1, double alpha = 0.5)
+		: alpha{ alpha }
+	{
 		p[0] = p0;
 		p[1] = p1;
 	}
 
 	double value(const vec3& direction) const override {
-		return 0.5 * p[0]->value(direction) + 0.5 * p[1]->value(direction);
+		return alpha *p[0]->value(direction) + (1-alpha) * p[1]->value(direction);
 	}
 
 	vec3 generate() const override {
-		if (random_double() < 0.5) {
+		if (random_double() < alpha) {
 			return p[0]->generate();
 		}
 		else {
@@ -85,4 +86,5 @@ public:
 
 private:
 	std::shared_ptr<pdf> p[2];
+	double alpha{};
 };

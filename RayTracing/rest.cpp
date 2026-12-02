@@ -10,7 +10,9 @@
 
 
 int main() {
-    run_sampler_comparison();
+    //run_sampler_comparison();
+    //run_quad_area_solid_angle();
+    run_single_point_nee_lab();
     return 0;
     hittable_list world;
 
