@@ -6,12 +6,13 @@
 
 class camera {
 public:
-	//  ÉèÖÃ¿í¸ß±È
+	//  è®¾ç½®å®½é«˜æ¯”
 	double aspect_ratio{ 1.0 };
 	int image_width{ 100 };
 	int samples_per_pixel{ 10 };
 	int max_depth{ 10 };
 	color background{};
+	bool use_nee{ false };
 
 	double vfov{ 90 };
 
@@ -19,8 +20,8 @@ public:
 	point3 lookat{ point3(0,0,-1) };
 	vec3 vup{ vec3(0,1,0) };
 
-	double defocus_angle{ 0 };  // Ã¿¸öÏñËØ¹âÏßµÄ±ä»¯½Ç¶È
-	double focus_dist{ 10 };    // ´ÓÏà»úlookfromµãµ½ÍêÃÀ¶Ô½¹Æ½ÃæµÄ¾àÀë
+	double defocus_angle{ 0 };  // æ¯ä¸ªåƒç´ å…‰çº¿çš„å˜åŒ–è§’åº¦
+	double focus_dist{ 10 };    // ä»ç›¸æœºlookfromç‚¹åˆ°å®Œç¾å¯¹ç„¦å¹³é¢çš„è·ç¦»
 
 
 	void render(const hittable& world, const hittable& lights) {
@@ -57,7 +58,7 @@ private:
 
 
 	void initialize() {
-		// ¼ÆËãÍ¼Ïñ¸ß¶È£¬²¢ÇÒÈ·±£ËüÖÁÉÙ´óÓÚ1
+		// è®¡ç®—å›¾åƒé«˜åº¦ï¼Œå¹¶ä¸”ç¡®ä¿å®ƒè‡³å°‘å¤§äº1
 		image_height = static_cast<int>(image_width / aspect_ratio);
 		image_height = image_height > 1 ? image_height : 1;
 
@@ -69,98 +70,127 @@ private:
 		center = lookfrom;
 
 
-		// Ïà»úÅäÖÃ
+		// ç›¸æœºé…ç½®
 
 		//auto focal_length = (lookfrom - lookat).length();
 
 		auto theta{ degrees_to_radians(vfov) };
-		// h = tan(theta/2)ÊÇ²»ÑÔ×ÔÃ÷µÄ
+		// h = tan(theta/2)æ˜¯ä¸è¨€è‡ªæ˜çš„
 		auto h{ std::tan(theta / 2) };
 
-		// ÊÓ¿Ú¿í¶È¿ÉÒÔĞ¡ÓÚ1£¬ÒòÎªËûÃÇÊÇÊµÊı
+		// è§†å£å®½åº¦å¯ä»¥å°äº1ï¼Œå› ä¸ºä»–ä»¬æ˜¯å®æ•°
 		auto viewport_height = 2 * h * focus_dist;
 		auto viewport_width = viewport_height * (static_cast<double>(image_width) / static_cast<double>(image_height));
 
-		// ¼ÆËãÏà»ú×ø±êÏµµÄµ¥Î»Õı½»»ù
+		// è®¡ç®—ç›¸æœºåæ ‡ç³»çš„å•ä½æ­£äº¤åŸº
 		w = unit_vector(lookfrom - lookat);
 		u = unit_vector(cross(vup, w));
 		v = cross(w, u);
 
-		// Ïà»úÔ­µã
+		// ç›¸æœºåŸç‚¹
 		auto camera_center = point3(0, 0, 0);
 
-		// ¼ÆËãºá¿çÊÓ¿ÚµÄË®Æ½ºÍ´¹Ö±ÏòÁ¿
+		// è®¡ç®—æ¨ªè·¨è§†å£çš„æ°´å¹³å’Œå‚ç›´å‘é‡
 		auto viewport_u = viewport_width * u;
 		auto viewport_v = viewport_height * -v;
 
-		// ¼ÆËãÃ¿¸öÏñËØ¶ÔÓ¦µÄ±ä»¯µÄdelta_xºÍdelta_y
+		// è®¡ç®—æ¯ä¸ªåƒç´ å¯¹åº”çš„å˜åŒ–çš„delta_xå’Œdelta_y
 		pixel_delta_u = viewport_u / image_width;
 		pixel_delta_v = viewport_v / image_height;
 
-		// ¼ÆËã×óÉÏ½Ç×ø±êµÄÎ»ÖÃ
+		// è®¡ç®—å·¦ä¸Šè§’åæ ‡çš„ä½ç½®
 		auto viewport_upper_left = center
 			- (focus_dist * w) - viewport_u / 2 - viewport_v / 2;
 		pixel00_loc = viewport_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
 
 		/**
 		*                  y
-		*             ¡ü
+		*             â†‘
 		*
 		*    (-2,1)         (2,1)
-		*       ©°©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©´
-		*       ©¦             ©¦
-		*       ©¦      +      ©¦  ¡û ÊÓ¿ÚÖĞĞÄ (0,0,-1)
-		*       ©¦             ©¦
-		*       ©¸©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¤©¼
+		*       â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+		*       â”‚             â”‚
+		*       â”‚      +      â”‚  â† è§†å£ä¸­å¿ƒ (0,0,-1)
+		*       â”‚             â”‚
+		*       â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 		*    (-2,-1)        (2,-1)
 		*
-		*             ¡ü
+		*             â†‘
 		*          camera
 		*         (0,0,0)
 		*/
 
-		// ¼ÆËãÏà»úÉ¢½¹Ô²ÅÌ»ùÏòÁ¿
+		// è®¡ç®—ç›¸æœºæ•£ç„¦åœ†ç›˜åŸºå‘é‡
 		auto defocus_radius{ focus_dist * std::tan(degrees_to_radians(defocus_angle / 2)) };
 		defocus_disk_u = u * defocus_radius;
 		defocus_disk_v = v * defocus_radius;
 
 	}
 
-	color ray_color(const ray& r, int depth, const hittable& world, const hittable& lights) const {
+	color ray_color(
+		const ray& r,
+		int depth,
+		const hittable& world,
+		const hittable& lights,
+		bool allow_emission = true
+	) const {
 		if (depth <= 0)
 			return color(0, 0, 0);
 		hit_record rec;
 
-		// Èç¹û¹âÏßÃ»ÓĞ»÷ÖĞÎïÌå£¬·µ»Ø±³¾°É«
+		// If the ray hits nothing, return background color
 		if (!world.hit(r, interval(0.001, infinity), rec)) {
 			return background;
 		}
 
 		scatter_record srec{};
-		color color_from_emission = rec.mat->emitted(r, rec, rec.u, rec.v, rec.p);
+		color color_from_emission = allow_emission
+			? rec.mat->emitted(r, rec, rec.u, rec.v, rec.p)
+			: color(0, 0, 0);
+
 		if (!rec.mat->scatter(r, rec, srec))
 			return color_from_emission;
 
+		// Delta surface (metal / dielectric): no NEE, allow emission on next bounce
 		if (srec.skip_pdf) {
-			return srec.attenuation * ray_color(srec.skip_pdf_ray, depth - 1, world, lights);
+			return srec.attenuation * ray_color(srec.skip_pdf_ray, depth - 1, world, lights, true);
 		}
 
-		auto light_ptr{ std::make_shared<hittable_pdf>(lights, rec.p) };
-		mixture_pdf p(light_ptr, srec.pdf_ptr);
-		ray scattered{ rec.p, p.generate(), r.time() };
-		auto pdf_value{ p.value(scattered.direction()) };
+		// Non-delta surface (e.g. lambertian)
+		color color_from_direct(0, 0, 0);
+		if (use_nee) {
+			hittable_pdf light_pdf(lights, rec.p);
+			vec3 to_light = light_pdf.generate();
+			ray shadow_ray(rec.p, to_light, r.time());
 
+			hit_record light_rec{};
+			if (world.hit(shadow_ray, interval(0.001, infinity), light_rec)) {
+				color Le = light_rec.mat->emitted(shadow_ray, light_rec, light_rec.u, light_rec.v, light_rec.p);
+				double light_pdf_val = light_pdf.value(to_light);
+				double scat_pdf = rec.mat->scattering_pdf(r, rec, shadow_ray);
+				if (light_pdf_val > 0.0 && scat_pdf > 0.0) {
+					color_from_direct = (srec.attenuation * scat_pdf * Le) / light_pdf_val;
+				}
+			}
+		}
 
-		double scattering_pdf{ rec.mat->scattering_pdf(r,rec,scattered) };
+		// Continue path using material proposal PDF (cosine_pdf)
+		// If use_nee is true, direct light was already accounted for -> pass allow_emission = false
+		ray scattered(rec.p, srec.pdf_ptr->generate(), r.time());
+		double pdf_value = srec.pdf_ptr->value(scattered.direction());
+		double scattering_pdf = rec.mat->scattering_pdf(r, rec, scattered);
 
-		color sample_color{ ray_color(scattered, depth - 1, world, lights) };
-		color color_from_scatter = (srec.attenuation * scattering_pdf * sample_color) / pdf_value;
+		color color_from_indirect(0, 0, 0);
+		if (pdf_value > 0.0 && scattering_pdf > 0.0) {
+			color sample_color = ray_color(scattered, depth - 1, world, lights, !use_nee);
+			color_from_indirect = (srec.attenuation * scattering_pdf * sample_color) / pdf_value;
+		}
 
-		return color_from_emission + color_from_scatter;
+		return color_from_emission + color_from_direct + color_from_indirect;
 	}
 
 	ray get_ray(int i, int j, int s_i, int s_j) const {
-		// ¹¹ÔìÒ»ÌõÔ´×ÔÉ¢½¹Ô²ÅÌ²¢Ö¸ÏòÏñËØÎ»ÖÃ i, j ÖÜÎ§Ëæ»ú²ÉÑùµãµÄÏà»ú¹âÏß¡£
+		// æ„é€ ä¸€æ¡æºè‡ªæ•£ç„¦åœ†ç›˜å¹¶æŒ‡å‘åƒç´ ä½ç½® i, j å‘¨å›´éšæœºé‡‡æ ·ç‚¹çš„ç›¸æœºå…‰çº¿ã€‚
 		auto offset = sample_square_stratified(s_i, s_j);
 		auto pixel_sample = pixel00_loc + ((i + offset.x()) * pixel_delta_u) + ((j + offset.y()) * pixel_delta_v);
 
